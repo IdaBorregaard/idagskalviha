@@ -50,9 +50,7 @@
       <header class="hero-box">
         <div class="hero-label">@idagskalviha</div>
         <h1 class="hero-title">Den Blå Mosaik Tallerken</h1>
-        <p class="hero-subtitle">
-          Made with lol (lots of love)
-        </p>
+        <p class="hero-subtitle">Made with lol (lots of love)</p>
       </header>
 
       <!-- Ugens favoritter (swipe-karrusel) -->
@@ -330,19 +328,32 @@
           const snapshot = await getDocs(collection(db, "opskrifter"));
           allRecipes = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
 
-          const uniqueCats = [
-            ...new Set(allRecipes.map(getCategory).filter(Boolean)),
-          ];
+          const [snap, catSnap] = await Promise.all([
+            getDocs(collection(db, "opskrifter")),
+            getDocs(collection(db, "kategorier")).catch(() => ({ docs: [] })),
+          ]);
+
+          allRecipes = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+
+          const savedCats = catSnap.docs
+            .map((d) => (d.data().navn || "").trim())
+            .filter(Boolean);
+          const recipeCats = allRecipes.map(getCategory).filter(Boolean);
+          const uniqueCats = [...new Set([...savedCats, ...recipeCats])];
+
           plateController = initPlateMenu({
             categories: ["Alle retter", ...uniqueCats],
             selectedCategory,
             onSelectCategory: (cat) => {
               selectedCategory = cat;
-              listHeading.textContent =
-                cat === "alle" ? "Alle opskrifter" : cat;
-              resetFilterBtn.style.display =
-                cat === "alle" ? "none" : "inline-block";
-              applyFilters();
+              if (cat === "alle") {
+                listHeading.textContent = "Alle retter";
+                resetFilterBtn.style.display = "none";
+              } else {
+                listHeading.textContent = cat;
+                resetFilterBtn.style.display = "inline-block";
+              }
+              applyFiltersAndRender();
             },
           });
 

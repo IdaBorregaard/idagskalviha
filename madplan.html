@@ -207,15 +207,19 @@
 
       async function init() {
         try {
-          const snap = await getDocs(collection(db, "opskrifter"));
+          const [snap, catSnap] = await Promise.all([
+            getDocs(collection(db, "opskrifter")),
+            getDocs(collection(db, "kategorier")).catch(() => ({ docs: [] })),
+          ]);
           allRecipes = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-          const uniqueCats = [
-            ...new Set(
-              allRecipes
-                .map((r) => (r.kategori || r.category || "").trim())
-                .filter(Boolean),
-            ),
-          ];
+
+          const savedCats = catSnap.docs
+            .map((d) => (d.data().navn || "").trim())
+            .filter(Boolean);
+          const recipeCats = allRecipes
+            .map((r) => (r.kategori || r.category || "").trim())
+            .filter(Boolean);
+          const uniqueCats = [...new Set([...savedCats, ...recipeCats])];
           initPlateMenu({ categories: ["Alle retter", ...uniqueCats] });
           renderWeek();
         } catch (err) {

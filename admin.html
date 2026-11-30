@@ -326,6 +326,36 @@
               </div>
             </div>
 
+            <!-- TILHØRENDE OPSKRIFTER (SAUCER, KRYDDERIER, TILBEHØR) -->
+            <div class="field-group">
+              <label class="field-label"
+                >Tilhørende opskrifter (saucer, krydderier, tilbehør –
+                valgfri)</label
+              >
+              <div class="ing-builder-box">
+                <div
+                  class="ing-input-bar"
+                  style="grid-template-columns: 1fr auto"
+                >
+                  <select
+                    id="relatedRecipeSelect"
+                    class="form-select"
+                    aria-label="Vælg opskrift at linke til"
+                  >
+                    <option value="">Vælg en eksisterende opskrift...</option>
+                  </select>
+                  <button
+                    type="button"
+                    id="addRelatedRecipeBtn"
+                    class="btn ing-add-btn"
+                  >
+                    + Link ret
+                  </button>
+                </div>
+                <ul id="addedRelatedRecipesList" class="added-ing-list"></ul>
+              </div>
+            </div>
+
             <!-- HOW: Fremgangsmåde -->
             <div class="field-group">
               <label class="field-label" for="fremgangsmaade"
@@ -369,6 +399,26 @@
           <h2 class="section-heading">Dine opskrifter i databasen</h2>
           <div id="adminRecipesList" class="admin-recipes-list">
             <p class="status-msg">Henter opskrifter...</p>
+          </div>
+        </section>
+
+        <!-- ADMINISTRER KATEGORIER -->
+        <section style="margin-top: 2.2rem">
+          <h2 class="section-heading">Kategorier på tallerkenen</h2>
+          <div class="ing-builder-box">
+            <div class="ing-input-bar" style="grid-template-columns: 1fr auto">
+              <input
+                type="text"
+                id="newCategoryInput"
+                class="form-input"
+                placeholder="Skriv ny kategori (f.eks. Krydderier)..."
+                aria-label="Ny kategori"
+              />
+              <button type="button" id="addCategoryBtn" class="btn ing-add-btn">
+                + Opret
+              </button>
+            </div>
+            <ul id="adminCategoriesList" class="added-ing-list"></ul>
           </div>
         </section>
       </div>

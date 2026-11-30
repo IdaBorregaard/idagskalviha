@@ -206,6 +206,7 @@
         <p id="photoUploadFeedback" style="display: none; text-align: center; margin-bottom: 1rem; color: var(--blue-mid);"></p>
 
         <!-- WHAT: Ingredienser -->
+        <!-- WHAT: Ingredienser -->
         <section class="handdrawn-section">
           ${servings ? `<div class="section-meta-top">Antal: ${servings}</div>` : ""}
           <span class="section-break-label">WHAT:</span>
@@ -214,22 +215,49 @@
           </div>
 
           <ul class="ingredient-list" id="ingredientList">
-            ${
-              ingredients.length > 0
-                ? ingredients
-                    .map(
-                      (item) => `
+            ${(() => {
+              const structured =
+                Array.isArray(r.ingredienserStruktureret) &&
+                r.ingredienserStruktureret.length > 0
+                  ? r.ingredienserStruktureret
+                  : ingredients.map((line) => ({
+                      amount: "",
+                      unit: "",
+                      name: line,
+                    }));
+
+              if (structured.length === 0)
+                return `<li>Ingen ingredienser angivet.</li>`;
+
+              return structured
+                .map((item) => {
+                  const prefix = [item.amount, item.unit]
+                    .filter(Boolean)
+                    .join(" ");
+                  const matchedRecipe = item.recipeId
+                    ? allRecipes.find((rec) => rec.id === item.recipeId)
+                    : allRecipes.find(
+                        (rec) =>
+                          getTitle(rec).toLowerCase() ===
+                            (item.name || "").trim().toLowerCase() &&
+                          rec.id !== r.id,
+                      );
+
+                  const nameHtml = matchedRecipe
+                    ? `<a href="opskrift.html?id=${encodeURIComponent(matchedRecipe.id)}" style="color: var(--terracotta); font-weight: bold; text-decoration: underline; text-underline-offset: 3px;" onclick="event.stopPropagation();">${item.name}</a>`
+                    : item.name;
+
+                  return `
                   <li>
-                    <label class="ingredient-item">
-                      <input type="checkbox" />
-                      <span>${item}</span>
-                    </label>
+                    <div class="ingredient-item">
+                      <input type="checkbox" aria-label="${[prefix, item.name].filter(Boolean).join(" ")}" />
+                      <span>${prefix ? `${prefix} ` : ""}${nameHtml}</span>
+                    </div>
                   </li>
-                `,
-                    )
-                    .join("")
-                : `<li>Ingen ingredienser angivet.</li>`
-            }
+                `;
+                })
+                .join("");
+            })()}
           </ul>
         </section>
 
@@ -336,12 +364,17 @@
         }
 
         try {
-          const allSnap = await getDocs(collection(db, "opskrifter"));
+          const [allSnap, catSnap] = await Promise.all([
+            getDocs(collection(db, "opskrifter")),
+            getDocs(collection(db, "kategorier")).catch(() => ({ docs: [] })),
+          ]);
           allRecipes = allSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
 
-          const uniqueCats = [
-            ...new Set(allRecipes.map(getCategory).filter(Boolean)),
-          ];
+          const savedCats = catSnap.docs
+            .map((d) => (d.data().navn || "").trim())
+            .filter(Boolean);
+          const recipeCats = allRecipes.map(getCategory).filter(Boolean);
+          const uniqueCats = [...new Set([...savedCats, ...recipeCats])];
           initPlateMenu({ categories: ["Alle retter", ...uniqueCats] });
 
           currentRecipe = allRecipes.find((r) => r.id === recipeId);
