@@ -1006,3 +1006,47 @@ body {
   color: var(--blue-mid);
   text-align: center;
 }
+
+/* =========================================
+   FIX AF OPSKRIFTSKORT (INGEN OVERLAP)
+   ========================================= */
+.recipe-card {
+  display: flex !important;
+  flex-direction: column !important;
+  height: auto !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+
+.recipe-card > a {
+  display: block;
+  flex: 1;
+}
+
+.recipe-card-img,
+.recipe-card-placeholder {
+  width: 100%;
+  height: 185px !important;
+  object-fit: cover;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.recipe-card-body {
+  padding: 0.9rem 1rem 0.45rem !important;
+  position: static !important;
+}
+
+.recipe-card-actions {
+  position: static !important;
+  inset: auto !important;
+  transform: none !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  padding: 0.45rem 1rem 0.95rem !important;
+  margin-top: auto;
+}
