@@ -1,25 +1,26 @@
 .admin-form {
   display: flex;
   flex-direction: column;
-  gap: 1.05rem;
+  gap: 1.25rem;
 }
 
 .field-group {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 0.45rem;
+  min-width: 0;
 }
 
 .field-label {
   font-family: "Caveat Brush", cursive;
-  font-size: 1.35rem;
+  font-size: 1.4rem;
   color: var(--text-dark);
 }
 
 .field-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.85rem;
+  gap: 1rem;
 }
 
 .img-preview-box {
@@ -39,82 +40,78 @@
   display: block;
 }
 
-/* Kompakt ingrediens-linje med dropdowns */
+/* Kompakt ingrediens- & ekstra-tid-boks */
 .ing-builder-box {
   background-color: var(--bg-surface);
   border: 2px solid var(--blue-mid);
   border-radius: 14px;
-  padding: 0.9rem;
+  padding: 1rem;
   display: flex;
   flex-direction: column;
-  gap: 0.7rem;
+  gap: 0.8rem;
 }
 
 .ing-input-bar {
   display: grid;
-  grid-template-columns: 95px 110px 1fr auto;
-  gap: 0.45rem;
+  grid-template-columns: 95px 115px 1fr auto;
+  gap: 0.55rem;
   align-items: center;
 }
 
-@media (max-width: 540px) {
-  .ing-input-bar {
-    grid-template-columns: 1fr 1fr;
-  }
-  .ing-input-bar .ing-name-input,
-  .ing-input-bar .ing-add-btn {
-    grid-column: 1 / -1;
-  }
+.ing-input-bar .form-input,
+.ing-input-bar .form-select {
+  width: 100%;
+  min-width: 0;
 }
 
 .added-ing-list {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
+  gap: 0.5rem;
 }
 
 .added-ing-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: 0.6rem;
   background-color: var(--bg-card);
   border: 1.5px solid var(--blue-mid);
-  border-radius: 9px;
-  padding: 0.35rem 0.7rem;
+  border-radius: 10px;
+  padding: 0.45rem 0.75rem;
 }
 
 /* Liste over eksisterende opskrifter */
 .admin-recipes-list {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.85rem;
 }
 
 .admin-recipe-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.85rem;
   background-color: var(--bg-surface);
   border: 2px solid var(--blue-mid);
-  border-radius: 12px;
-  padding: 0.65rem 0.9rem;
+  border-radius: 14px;
+  padding: 0.75rem 0.95rem;
 }
 
 .admin-recipe-info {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.8rem;
   min-width: 0;
   flex: 1;
 }
 
 .admin-recipe-thumb {
-  width: 48px;
-  height: 48px;
-  border-radius: 8px;
+  width: 52px;
+  height: 52px;
+  border-radius: 10px;
   object-fit: cover;
   flex-shrink: 0;
   background-color: var(--blue-light);
@@ -123,6 +120,7 @@
 .admin-recipe-title {
   font-family: "Caveat Brush", cursive;
   font-size: 1.45rem;
+  line-height: 1.15;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -135,12 +133,12 @@
 
 .admin-row-actions {
   display: flex;
-  gap: 0.4rem;
+  gap: 0.45rem;
   flex-shrink: 0;
 }
 
 .feedback-banner {
-  padding: 0.65rem 1rem;
+  padding: 0.75rem 1rem;
   border-radius: 10px;
   background-color: var(--blue-light);
   border: 1.5px solid var(--blue-mid);
@@ -152,5 +150,62 @@
 .form-actions-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.65rem;
+  gap: 0.75rem;
+}
+
+/* =========================================
+   MOBIL-TILPASNING (UNDER 640PX)
+   ========================================= */
+@media (max-width: 640px) {
+  .field-row {
+    grid-template-columns: 1fr;
+    gap: 1.1rem;
+  }
+
+  .ing-builder-box {
+    padding: 0.85rem;
+  }
+
+  .ing-input-bar {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.55rem;
+  }
+
+  /* Første felt (f.eks. Hviletid/Hævetid) eller varenavn får fuld bredde */
+  .ing-input-bar #extraTimeTypeSelect,
+  .ing-input-bar .ing-name-input,
+  .ing-input-bar .ing-add-btn {
+    grid-column: 1 / -1;
+  }
+
+  .ing-input-bar .ing-add-btn {
+    width: 100%;
+    padding: 0.55rem;
+  }
+
+  .admin-recipe-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.65rem;
+  }
+
+  .admin-recipe-title {
+    white-space: normal;
+  }
+
+  .admin-row-actions {
+    justify-content: flex-end;
+    border-top: 1px dashed var(--blue-mid);
+    padding-top: 0.55rem;
+  }
+
+  .admin-row-actions .mini-action-btn {
+    flex: 1;
+    justify-content: center;
+    padding: 0.4rem 0.75rem;
+  }
+
+  .form-actions-row {
+    flex-direction: column;
+  }
 }
