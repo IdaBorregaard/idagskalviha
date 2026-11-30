@@ -56,15 +56,11 @@ export function initPlateMenu({ categories, selectedCategory, onSelectCategory }
         e.stopPropagation();
         activeCat = btn.dataset.cat;
         toggle(false);
-        render();
 
-        if (onSelectCategory) {
-          onSelectCategory(activeCat);
+        if (activeCat === "alle") {
+          window.location.href = "index.html";
         } else {
-          // På undersider: gå til forsiden med den valgte kategori aktiv
-          window.location.href = activeCat === "alle"
-            ? "index.html"
-            : `index.html?cat=${encodeURIComponent(activeCat)}`;
+          window.location.href = `kategori.html?cat=${encodeURIComponent(activeCat)}`;
         }
       });
     });

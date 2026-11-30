@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kategori – I dag skal vi ha'</title>
+  <link rel="icon" type="image/png" href="logo.png" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <nav class="topbar">
+    <button type="button" id="menuTrigger" class="menu-trigger" aria-label="Åbn kategorimenu">
+      <img src="logo.png" alt="Mosaiktallerken" />
+      <span>Kategorier</span>
+    </button>
+
+    <div class="topbar-actions">
+      <a href="madplan.html" class="icon-pill-btn" style="text-decoration: none;" aria-label="Åbn madplan">
+        <span>Madplan</span>
+        <span id="planCountBadge" class="badge-count">0</span>
+      </a>
+    </div>
+  </nav>
+
+  <main class="container">
+    <header class="hero-box">
+      <div class="hero-label">KATEGORI</div>
+      <h1 class="hero-title" id="categoryTitle">Henter kategori...</h1>
+      <p class="hero-subtitle" id="categorySubtitle"></p>
+    </header>
+
+    <div class="search-wrap">
+      <input
+        type="search"
+        id="categorySearchInput"
+        class="search-input"
+        placeholder="Søg i denne kategori..."
+        aria-label="Søg i denne kategori"
+      />
+    </div>
+
+    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
+      <span id="recipeCountLabel" style="color: var(--blue-mid); font-size: 1.05rem;"></span>
+      <a href="index.html" style="color: var(--blue-mid); font-size: 1.05rem;">← Tilbage til alle retter</a>
+    </div>
+
+    <section id="categoryRecipesGrid" class="recipes-grid">
+      <p class="status-msg">Henter opskrifter...</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <img src="logo.png" alt="Mosaiktallerken" />
+    <span>Baseret på Instagram @idagskalviha</span>
+  </footer>
+
+  <script type="module">
+    import { collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { db } from "./firebase-config.js";
+    import { initMealPlan } from "./mealplan.js";
+    import { initPlateMenu } from "./plate-menu.js";
+
+    const params = new URLSearchParams(window.location.search);
+    const activeCat = (params.get("cat") || "").trim();
+
+    if (!activeCat || activeCat.toLowerCase() === "alle") {
+      window.location.replace("index.html");
+    }
+
+    const categoryTitleEl = document.getElementById("categoryTitle");
+    const categorySubtitleEl = document.getElementById("categorySubtitle");
+    const categorySearchInput = document.getElementById("categorySearchInput");
+    const recipeCountLabel = document.getElementById("recipeCountLabel");
+    const grid = document.getElementById("categoryRecipesGrid");
+
+    categoryTitleEl.textContent = activeCat;
+    document.title = `${activeCat} – I dag skal vi ha'`;
+
+    const getTitle = (r) => r.titel || r.title || "Uden titel";
+    const getCategory = (r) => (r.kategori || r.category || "").trim();
+    const getImage = (r) => r.billede || r.image || r.billedeUrl || "";
+    const getTime = (r) => (r.tid || r.time || r.tilberedningstid || r.varighed || r.arbejdstid || "").toString().trim();
+
+    let allRecipes = [];
+
+    const mealPlan = initMealPlan({
+      getRecipes: () => allRecipes,
+      onDataChanged: renderCategoryRecipes
+    });
+
+    function renderCategoryRecipes() {
+      const q = categorySearchInput.value.trim().toLowerCase();
+
+      const matching = allRecipes.filter(r => {
+        const sameCat = getCategory(r).toLowerCase() === activeCat.toLowerCase();
+        if (!sameCat) return false;
+        if (!q) return true;
+
+        const titleMatch = getTitle(r).toLowerCase().includes(q);
+        const ingList = Array.isArray(r.ingredienser) ? r.ingredienser.join(" ") : (r.ingredienser || "");
+        return titleMatch || ingList.toLowerCase().includes(q);
+      });
+
+      recipeCountLabel.textContent = `${matching.length} ${matching.length === 1 ? "opskrift" : "opskrifter"}`;
+
+      if (matching.length === 0) {
+        grid.innerHTML = `<p class="status-msg">Der er endnu ingen opskrifter under "${activeCat}".</p>`;
+        return;
+      }
+
+      const dayOptions = mealPlan.days.map(d => `<option value="${d}">${d}</option>`).join("");
+
+      grid.innerHTML = matching.map(r => {
+        const title = getTitle(r);
+        const img = getImage(r);
+        const time = getTime(r);
+        const extraCount = Array.isArray(r.ekstraTider) ? r.ekstraTider.length : 0;
+        const isLiked = mealPlan.isLiked(r.id);
+        const plannedDays = mealPlan.getDaysForRecipe(r.id);
+        const pop = r.popularitet || r.likes || 0;
+
+        return `
+          <article class="recipe-card">
+            <a href="opskrift.html?id=${encodeURIComponent(r.id)}" style="text-decoration: none; color: inherit;">
+              ${img
+                ? `<img class="recipe-card-img" src="${img}" alt="${title}" loading="lazy" />`
+                : `<div class="recipe-card-placeholder">🍽</div>`
+              }
+              <div class="recipe-card-body">
+                <h2 class="recipe-card-title">${title}</h2>
+                ${time ? `<p class="recipe-card-meta">⏱ ${time}${extraCount > 0 ? ` (+ ${r.ekstraTider.map(t => `${t.type.toLowerCase()} ${t.amount} ${t.unit}`).join(", ")})` : ""}</p>` : ""}
+              </div>
+            </a>
+
+            <div class="recipe-card-actions">
+              <button type="button" class="mini-action-btn ${isLiked ? "active" : ""}" data-like-id="${r.id}">
+                <span>${isLiked ? "♥" : "♡"}</span>
+                <span>${pop}</span>
+              </button>
+
+              <div style="display: flex; gap: 0.35rem; align-items: center;">
+                <select class="mini-action-btn" data-day-for="${r.id}" aria-label="Vælg ugedag">
+                  ${dayOptions}
+                </select>
+                <button type="button" class="mini-action-btn ${plannedDays.length ? "active" : ""}" data-plan-id="${r.id}">
+                  ${plannedDays.length ? `✓ ${plannedDays[0].slice(0, 3)}` : "+ Plan"}
+                </button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      grid.querySelectorAll("[data-like-id]").forEach(btn => {
+        btn.addEventListener("click", () => mealPlan.toggleLike(btn.dataset.likeId));
+      });
+
+      grid.querySelectorAll("[data-plan-id]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.planId;
+          const day = grid.querySelector(`[data-day-for="${id}"]`)?.value || "Mandag";
+          mealPlan.addToPlan(id, day);
+        });
+      });
+    }
+
+    categorySearchInput.addEventListener("input", renderCategoryRecipes);
+
+    async function init() {
+      try {
+        const [snap, catSnap] = await Promise.all([
+          getDocs(collection(db, "opskrifter")),
+          getDocs(collection(db, "kategorier")).catch(() => ({ docs: [] }))
+        ]);
+
+        allRecipes = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+        const savedCats = catSnap.docs.map(d => (d.data().navn || "").trim()).filter(Boolean);
+        const recipeCats = allRecipes.map(getCategory).filter(Boolean);
+        const uniqueCats = [...new Set([...savedCats, ...recipeCats])];
+
+        initPlateMenu({
+          categories: ["Alle retter", ...uniqueCats],
+          selectedCategory: activeCat
+        });
+
+        renderCategoryRecipes();
+      } catch (err) {
+        console.error(err);
+        grid.innerHTML = `<p class="status-msg">Kunne ikke hente opskrifter lige nu.</p>`;
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
