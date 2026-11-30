@@ -3,175 +3,382 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Admin – Opret opskrift</title>
-    <style>
-      body {
-        font-family: system-ui, sans-serif;
-        max-width: 600px;
-        margin: 40px auto;
-        padding: 0 20px;
-        line-height: 1.5;
-      }
-      input,
-      textarea,
-      button {
-        width: 100%;
-        padding: 10px;
-        margin: 8px 0 16px;
-        box-sizing: border-box;
-        font-size: 16px;
-      }
-      button {
-        background: #222;
-        color: #fff;
-        border: none;
-        cursor: pointer;
-        border-radius: 6px;
-      }
-      button:hover {
-        background: #444;
-      }
-      .hidden {
-        display: none;
-      }
-      .box {
-        background: #f4f4f4;
-        padding: 15px;
-        border-radius: 8px;
-        margin-top: 20px;
-        word-break: break-all;
-      }
-    </style>
+    <title>Admin – I dag skal vi ha'</title>
+    <link rel="icon" type="image/png" href="logo.png" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="style_admin.css" />
   </head>
   <body>
-    <h1>Admin – Opskrifter</h1>
-
-    <div id="login-section">
-      <input type="email" id="email" placeholder="Din e-mail" />
-      <input type="password" id="password" placeholder="Adgangskode" />
-      <button id="login-btn">Log ind</button>
-      <p id="login-error" style="color: red"></p>
-    </div>
-
-    <div id="form-section" class="hidden">
+    <nav class="topbar">
       <button
-        id="logout-btn"
-        style="background: #777; width: auto; padding: 6px 12px"
+        type="button"
+        id="menuTrigger"
+        class="menu-trigger"
+        aria-label="Åbn kategorimenu"
       >
-        Log ud
+        <img src="logo.png" alt="Mosaiktallerken" />
+        <span>Kategorier</span>
       </button>
-      <h2>Tilføj ny opskrift</h2>
-      <input
-        type="text"
-        id="titel"
-        placeholder="Titel (f.eks. Klassisk Lasagne)"
-        required
-      />
-      <input type="url" id="billede" placeholder="Billed-URL (valgfrit)" />
-      <textarea
-        id="ingredienser"
-        rows="6"
-        placeholder="Ingredienser (én pr. linje)"
-      ></textarea>
-      <textarea
-        id="fremgangsmaade"
-        rows="8"
-        placeholder="Fremgangsmåde"
-      ></textarea>
-      <button id="save-btn">Gem opskrift</button>
 
-      <div id="result-box" class="box hidden">
-        <strong>Opskrift gemt!</strong><br />
-        Link til Instagram:<br />
-        <a id="insta-link" href="#" target="_blank"></a>
+      <div class="topbar-actions">
+        <button
+          type="button"
+          id="logoutBtn"
+          class="icon-pill-btn"
+          style="display: none"
+        >
+          Log ud
+        </button>
       </div>
-    </div>
+    </nav>
 
-    <script type="module">
-      import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-      import {
-        getAuth,
-        signInWithEmailAndPassword,
-        signOut,
-        onAuthStateChanged,
-      } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-      import {
-        getFirestore,
-        collection,
-        addDoc,
-        serverTimestamp,
-      } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    <main class="container">
+      <header class="hero-box">
+        <div class="hero-label">KØKKENKONTOR</div>
+        <h1 class="hero-title">Administrer opskrifter</h1>
+        <p class="hero-subtitle">
+          Tilføj nye retter, billeder og kategorier til tallerkenen
+        </p>
+      </header>
 
-      // Your web app's Firebase configuration
-      const firebaseConfig = {
-        apiKey: "AIzaSyBpBqO2flXhoMmmQpyuRWThuCtHXdUicVU",
-        authDomain: "idagskalviha.firebaseapp.com",
-        projectId: "idagskalviha",
-        storageBucket: "idagskalviha.firebasestorage.app",
-        messagingSenderId: "88840120874",
-        appId: "1:88840120874:web:24f594585439aa9f66b153",
-      };
+      <!-- LOGIN -->
+      <section id="loginSection" class="handdrawn-section">
+        <span class="section-break-label">LOGIN:</span>
+        <form id="loginForm" class="admin-form">
+          <div class="field-group">
+            <label class="field-label" for="loginEmail">E-mail</label>
+            <input
+              type="email"
+              id="loginEmail"
+              class="form-input"
+              required
+              placeholder="din@mail.dk"
+            />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="loginPassword">Adgangskode</label>
+            <input
+              type="password"
+              id="loginPassword"
+              class="form-input"
+              required
+              placeholder="••••••••"
+            />
+          </div>
+          <p
+            id="loginError"
+            class="status-msg"
+            style="color: #9e3b33; padding: 0; display: none"
+          ></p>
+          <button type="submit" class="btn">Log ind i køkkenet</button>
+        </form>
+      </section>
 
-      const app = initializeApp(firebaseConfig);
-      const auth = getAuth(app);
-      const db = getFirestore(app);
+      <!-- ADMIN-PANEL -->
+      <div id="adminPanel" style="display: none">
+        <section class="handdrawn-section">
+          <span class="section-break-label" id="formModeLabel">NY RET:</span>
+          <div class="section-plate-corner">
+            <img src="logo.png" alt="" />
+          </div>
 
-      onAuthStateChanged(auth, (user) => {
-        document
-          .getElementById("login-section")
-          .classList.toggle("hidden", !!user);
-        document
-          .getElementById("form-section")
-          .classList.toggle("hidden", !user);
-      });
+          <form id="recipeForm" class="admin-form">
+            <input type="hidden" id="editRecipeId" value="" />
 
-      document.getElementById("login-btn").onclick = async () => {
-        try {
-          await signInWithEmailAndPassword(
-            auth,
-            document.getElementById("email").value,
-            document.getElementById("password").value,
-          );
-        } catch (e) {
-          document.getElementById("login-error").textContent =
-            "Forkert login: " + e.message;
-        }
-      };
+            <div class="field-group">
+              <label class="field-label" for="titel">Rettens navn</label>
+              <input
+                type="text"
+                id="titel"
+                class="form-input"
+                required
+                placeholder="F.eks. Tiramisu eller Cremet svampepasta"
+              />
+            </div>
 
-      document.getElementById("logout-btn").onclick = () => signOut(auth);
+            <div class="field-row">
+              <div class="field-group">
+                <label class="field-label" for="kategori"
+                  >Kategori (til tallerkenen)</label
+                >
+                <input
+                  type="text"
+                  id="kategori"
+                  list="categorySuggestions"
+                  class="form-input"
+                  placeholder="F.eks. Today's Order"
+                />
+                <datalist id="categorySuggestions">
+                  <option value="Today's Order"></option>
+                  <option value="Today's Side"></option>
+                  <option value="Today's Sauce"></option>
+                  <option value="Today's Dessert"></option>
+                </datalist>
+              </div>
 
-      document.getElementById("save-btn").onclick = async () => {
-        const titel = document.getElementById("titel").value.trim();
-        const billede = document.getElementById("billede").value.trim();
-        const ingredienser = document
-          .getElementById("ingredienser")
-          .value.split("\n")
-          .filter((i) => i.trim() !== "");
-        const fremgangsmaade = document
-          .getElementById("fremgangsmaade")
-          .value.trim();
+              <div class="field-group">
+                <label class="field-label" for="personer">Antal personer</label>
+                <input
+                  type="text"
+                  id="personer"
+                  class="form-input"
+                  placeholder="F.eks. 4 pers."
+                />
+              </div>
+            </div>
 
-        if (!titel) return alert("Husk at skrive en titel.");
+            <div class="field-row">
+              <div class="field-group">
+                <label class="field-label" for="tid">Aktiv tid (min)</label>
+                <div style="display: flex; gap: 0.4rem; align-items: center">
+                  <input
+                    type="text"
+                    id="tid"
+                    list="timeMinuteOptions"
+                    class="form-input"
+                    placeholder="F.eks. 20"
+                    aria-label="Aktiv tid i minutter"
+                  />
+                  <span style="color: var(--blue-mid); font-weight: bold"
+                    >min</span
+                  >
+                </div>
+                <datalist id="timeMinuteOptions">
+                  <option value="5"></option>
+                  <option value="10"></option>
+                  <option value="15"></option>
+                  <option value="20"></option>
+                  <option value="25"></option>
+                  <option value="30"></option>
+                  <option value="40"></option>
+                  <option value="45"></option>
+                  <option value="60"></option>
+                  <option value="90"></option>
+                </datalist>
+              </div>
 
-        const docRef = await addDoc(collection(db, "opskrifter"), {
-          titel,
-          billede,
-          ingredienser,
-          fremgangsmaade,
-          oprettet: serverTimestamp(),
-        });
+              <div class="field-group">
+                <label class="field-label" for="billedeFile"
+                  >Billede fra kamerarulle</label
+                >
+                <input
+                  type="file"
+                  id="billedeFile"
+                  accept="image/*"
+                  class="form-input"
+                  style="padding: 0.45rem"
+                />
+                <input
+                  type="url"
+                  id="billede"
+                  class="form-input"
+                  placeholder="Eller indsæt billede-link (https://...)"
+                />
+              </div>
+            </div>
 
-        const url = `${window.location.origin}/opskrift.html?id=${docRef.id}`;
-        const linkEl = document.getElementById("insta-link");
-        linkEl.href = url;
-        linkEl.textContent = url;
-        document.getElementById("result-box").classList.remove("hidden");
+            <div id="imgPreviewBox" class="img-preview-box">
+              <img id="imgPreview" src="" alt="Forhåndsvisning" />
+            </div>
 
-        document.getElementById("titel").value = "";
-        document.getElementById("billede").value = "";
-        document.getElementById("ingredienser").value = "";
-        document.getElementById("fremgangsmaade").value = "";
-      };
-    </script>
+            <!-- Ekstra tid (hviletid, hævetid, køl m.m.) -->
+            <div class="field-group">
+              <label class="field-label"
+                >Ekstra tid (hviletid, hævetid, køl m.m. – valgfri)</label
+              >
+              <div class="ing-builder-box">
+                <div class="ing-input-bar">
+                  <select
+                    id="extraTimeTypeSelect"
+                    class="form-select"
+                    aria-label="Type af ekstra tid"
+                  >
+                    <option value="Hviletid">Hviletid</option>
+                    <option value="Hævetid">Hævetid</option>
+                    <option value="Tid på køl">Tid på køl</option>
+                    <option value="Marinering">Marinering</option>
+                    <option value="Bagetid">Bagetid</option>
+                    <option value="Simretid">Simretid</option>
+                  </select>
+
+                  <input
+                    type="text"
+                    id="extraTimeAmountInput"
+                    list="extraTimeAmountOptions"
+                    class="form-input"
+                    placeholder="Antal"
+                    aria-label="Antal"
+                  />
+                  <datalist id="extraTimeAmountOptions">
+                    <option value="10"></option>
+                    <option value="15"></option>
+                    <option value="20"></option>
+                    <option value="30"></option>
+                    <option value="45"></option>
+                    <option value="1"></option>
+                    <option value="2"></option>
+                    <option value="3"></option>
+                    <option value="4"></option>
+                    <option value="12"></option>
+                    <option value="24"></option>
+                  </datalist>
+
+                  <select
+                    id="extraTimeUnitSelect"
+                    class="form-select"
+                    aria-label="Enhed"
+                  >
+                    <option value="min">min</option>
+                    <option value="time">time</option>
+                    <option value="timer">timer</option>
+                  </select>
+
+                  <button
+                    type="button"
+                    id="addExtraTimeBtn"
+                    class="btn ing-add-btn"
+                  >
+                    + Tilføj
+                  </button>
+                </div>
+
+                <ul id="addedExtraTimesList" class="added-ing-list"></ul>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="beskrivelse"
+                >Kort beskrivelse (valgfri)</label
+              >
+              <input
+                type="text"
+                id="beskrivelse"
+                class="form-input"
+                placeholder="En lille tekst under titlen..."
+              />
+            </div>
+
+            <!-- WHAT: Kompakt ingrediens-linje med dropdowns -->
+            <div class="field-group">
+              <label class="field-label">WHAT: Ingredienser</label>
+              <div class="ing-builder-box">
+                <div class="ing-input-bar">
+                  <input
+                    type="text"
+                    id="ingAmountInput"
+                    list="amountOptions"
+                    class="form-input"
+                    placeholder="Antal"
+                    aria-label="Antal"
+                  />
+                  <datalist id="amountOptions">
+                    <option value="¼"></option>
+                    <option value="½"></option>
+                    <option value="1"></option>
+                    <option value="2"></option>
+                    <option value="3"></option>
+                    <option value="4"></option>
+                    <option value="5"></option>
+                    <option value="6"></option>
+                    <option value="100"></option>
+                    <option value="200"></option>
+                    <option value="250"></option>
+                    <option value="400"></option>
+                    <option value="500"></option>
+                  </datalist>
+
+                  <select
+                    id="ingUnitSelect"
+                    class="form-select"
+                    aria-label="Mål"
+                  >
+                    <option value="">Mål...</option>
+                    <option value="g">g</option>
+                    <option value="kg">kg</option>
+                    <option value="ml">ml</option>
+                    <option value="dl">dl</option>
+                    <option value="l">l</option>
+                    <option value="tsk">tsk</option>
+                    <option value="spsk">spsk</option>
+                    <option value="stk">stk</option>
+                    <option value="fed">fed</option>
+                    <option value="dåse">dåse</option>
+                    <option value="bundt">bundt</option>
+                    <option value="knivspids">knivspids</option>
+                  </select>
+
+                  <input
+                    type="text"
+                    id="ingNameInput"
+                    list="knownIngredientsList"
+                    class="form-input ing-name-input"
+                    placeholder="Skriv vare (f.eks. hvidløg)..."
+                    aria-label="Ingrediens"
+                  />
+                  <datalist id="knownIngredientsList"></datalist>
+
+                  <button type="button" id="addIngBtn" class="btn ing-add-btn">
+                    + Tilføj
+                  </button>
+                </div>
+
+                <ul id="addedIngredientsList" class="added-ing-list"></ul>
+              </div>
+            </div>
+
+            <!-- HOW: Fremgangsmåde -->
+            <div class="field-group">
+              <label class="field-label" for="fremgangsmaade"
+                >HOW: Fremgangsmåde (ét trin pr. linje – start med "-" for
+                underpunkt a, b)</label
+              >
+              <textarea
+                id="fremgangsmaade"
+                class="form-textarea"
+                rows="6"
+                required
+                placeholder="Kog pastaen al dente i rigeligt saltet vand.&#10;- Gem 1 dl pastavand inden du hælder vandet fra.&#10;Steg hvidløg kort på panden og tilsæt fløde."
+              ></textarea>
+            </div>
+
+            <div id="feedbackBanner" class="feedback-banner"></div>
+
+            <div class="form-actions-row">
+              <button
+                type="submit"
+                id="saveRecipeBtn"
+                class="btn"
+                style="flex: 1"
+              >
+                Gem opskrift
+              </button>
+              <button
+                type="button"
+                id="cancelEditBtn"
+                class="btn btn-secondary"
+                style="display: none"
+              >
+                Annuller redigering
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- EKSISTERENDE OPSKRIFTER -->
+        <section style="margin-top: 2.6rem">
+          <h2 class="section-heading">Dine opskrifter i databasen</h2>
+          <div id="adminRecipesList" class="admin-recipes-list">
+            <p class="status-msg">Henter opskrifter...</p>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <img src="logo.png" alt="Mosaiktallerken" />
+      <span>Baseret på Instagram @idagskalviha</span>
+    </footer>
+
+    <script type="module" src="admin.js"></script>
   </body>
 </html>

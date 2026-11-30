@@ -1,0 +1,1008 @@
+@import url("https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Patrick+Hand&display=swap");
+
+:root {
+  --bg-main: #f4f2df; /* Lys varm neutral */
+  --bg-surface: #f5f5f2; /* Lys neutral */
+  --bg-card: #e8d8b3; /* Beige / sand */
+  --text-dark: #2f3e4f; /* Mørk mosaikblå */
+  --blue-mid: #6c8fa9; /* Mellemblå (hovedfarve) */
+  --blue-light: #e9f2f7; /* Lys mosaikblå */
+  --terracotta: #c49a6c; /* Terracotta */
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background-color: var(--bg-main);
+  color: var(--text-dark);
+  font-family: "Patrick Hand", cursive, sans-serif;
+  font-size: 1.2rem;
+  line-height: 1.48;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* =========================================
+   TOPBAR MED TALLERKEN & MADPLAN
+   ========================================= */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background-color: rgba(244, 242, 223, 0.95);
+  backdrop-filter: blur(6px);
+  padding: 0.8rem 1.15rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.menu-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text-dark);
+  font-family: "Patrick Hand", cursive, sans-serif;
+  font-size: 1.15rem;
+  font-weight: bold;
+  text-decoration: none;
+  padding: 0.2rem 0;
+}
+
+.menu-trigger img {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  transition: transform 0.35s ease;
+}
+
+.menu-trigger:hover img {
+  transform: rotate(35deg);
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.icon-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background-color: var(--blue-light);
+  color: var(--text-dark);
+  border: 1.5px solid var(--blue-mid);
+  border-radius: 999px;
+  padding: 0.25rem 0.7rem;
+  font-family: "Patrick Hand", cursive, sans-serif;
+  font-size: 1.05rem;
+  font-weight: bold;
+  cursor: pointer;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.icon-pill-btn:hover {
+  background-color: var(--bg-card);
+  border-color: var(--terracotta);
+}
+
+.badge-count {
+  background-color: var(--terracotta);
+  color: #fff;
+  font-size: 0.88rem;
+  padding: 0 0.42rem;
+  border-radius: 999px;
+  min-width: 1.35rem;
+  text-align: center;
+}
+
+/* =========================================
+   DREJELIG HALV TALLERKEN-MENU
+   ========================================= */
+.plate-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(47, 62, 79, 0.36);
+  z-index: 90;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.28s ease;
+}
+
+.plate-overlay.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.plate-drawer {
+  position: fixed;
+  top: 50%;
+  left: -490px;
+  transform: translateY(-50%);
+  width: 470px;
+  height: 470px;
+  z-index: 100;
+  transition: left 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+  touch-action: none;
+  user-select: none;
+}
+
+.plate-drawer.open {
+  left: -215px;
+  pointer-events: auto;
+}
+
+.plate-wheel {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  box-shadow: 8px 10px 30px rgba(47, 62, 79, 0.32);
+  cursor: grab;
+}
+
+.plate-wheel:active {
+  cursor: grabbing;
+}
+
+.plate-bg-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  pointer-events: none;
+  transition: transform 0.08s linear;
+}
+
+.plate-labels-layer {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+
+.plate-item {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform-origin: 0 50%;
+  background-color: rgba(232, 216, 179, 0.96);
+  color: var(--text-dark);
+  border: 1.5px solid var(--blue-mid);
+  border-radius: 8px;
+  padding: 0.24rem 0.7rem;
+  font-family: "Patrick Hand", cursive, sans-serif;
+  font-size: 1.1rem;
+  font-weight: bold;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(47, 62, 79, 0.16);
+  transition:
+    background-color 0.16s ease,
+    color 0.16s ease;
+}
+
+.plate-item:hover,
+.plate-item.active {
+  background-color: var(--terracotta);
+  color: #fff;
+  border-color: var(--text-dark);
+}
+
+.plate-scroll-hint {
+  position: fixed;
+  bottom: 1.4rem;
+  left: 1.2rem;
+  z-index: 101;
+  background-color: var(--bg-main);
+  color: var(--text-dark);
+  border: 1.5px solid var(--blue-mid);
+  border-radius: 999px;
+  padding: 0.25rem 0.85rem;
+  font-size: 1rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.plate-drawer.open ~ .plate-scroll-hint {
+  opacity: 1;
+}
+
+/* =========================================
+   LAYOUT & HÅNDTEGNET TITELRAMME
+   ========================================= */
+.container {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0.65rem 1.2rem 4rem;
+}
+
+.hero-box {
+  position: relative;
+  border: 2.5px solid var(--blue-mid);
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  padding: 1.55rem 1.2rem 1.4rem;
+  text-align: center;
+  margin-bottom: 1.7rem;
+  background-color: var(--bg-main);
+}
+
+.hero-label {
+  position: absolute;
+  top: -1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  background-color: var(--bg-main);
+  padding: 0 0.85rem;
+  font-family: "Caveat Brush", cursive;
+  font-size: 1.2rem;
+  letter-spacing: 0.06em;
+  color: var(--blue-mid);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.hero-title {
+  font-family: "Caveat Brush", cursive;
+  font-size: clamp(2.1rem, 7vw, 2.85rem);
+  color: var(--text-dark);
+  font-weight: normal;
+  line-height: 1.1;
+}
+
+.hero-subtitle {
+  font-size: 1.08rem;
+  color: var(--blue-mid);
+  margin-top: 0.2rem;
+}
+
+.section-heading {
+  font-family: "Caveat Brush", cursive;
+  font-size: 1.6rem;
+  font-weight: normal;
+  color: var(--text-dark);
+  margin-bottom: 0.65rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.filter-reset-link {
+  font-family: "Patrick Hand", cursive, sans-serif;
+  font-size: 1.05rem;
+  color: var(--blue-mid);
+  background: none;
+  border: none;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* =========================================
+   UGENS FAVORITTER KARRUSEL (SWIPE)
+   ========================================= */
+.favorite-wrap {
+  margin-bottom: 2rem;
+}
+
+.carousel-track {
+  display: flex;
+  gap: 1rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  border-radius: 14px;
+}
+
+.carousel-track::-webkit-scrollbar {
+  display: none;
+}
+
+.carousel-slide {
+  flex: 0 0 100%;
+  scroll-snap-align: start;
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  background-color: var(--bg-card);
+  border: 2.5px solid var(--bg-card);
+  box-shadow: 0 4px 14px rgba(47, 62, 79, 0.09);
+}
+
+.carousel-slide a {
+  display: block;
+  text-decoration: none;
+}
+
+.carousel-slide img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  display: block;
+}
+
+.favorite-overlay {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 2.4rem 1rem 0.85rem;
+  background: linear-gradient(
+    to top,
+    rgba(47, 62, 79, 0.9),
+    rgba(47, 62, 79, 0)
+  );
+  color: var(--bg-surface);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.favorite-title {
+  font-family: "Caveat Brush", cursive;
+  font-size: 1.65rem;
+  font-weight: normal;
+  line-height: 1.1;
+}
+
+.favorite-meta {
+  font-size: 0.98rem;
+  color: var(--bg-card);
+}
+
+.carousel-dots {
+  display: flex;
+  justify-content: center;
+  gap: 0.45rem;
+  margin-top: 0.65rem;
+}
+
+.carousel-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--blue-mid);
+  opacity: 0.35;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+}
+
+.carousel-dot.active {
+  opacity: 1;
+  background-color: var(--terracotta);
+  transform: scale(1.25);
+}
+
+/* =========================================
+   SØGNING & BILLEDBOKSE (FORSIDE)
+   ========================================= */
+.search-wrap {
+  margin-bottom: 1.5rem;
+}
+
+.search-input,
+.form-input,
+.form-textarea,
+.form-select {
+  width: 100%;
+  padding: 0.7rem 1rem;
+  font-family: "Patrick Hand", cursive, sans-serif;
+  font-size: 1.18rem;
+  color: var(--text-dark);
+  background-color: var(--bg-surface);
+  border: 2px solid var(--blue-mid);
+  border-radius: 12px;
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+.search-input:focus,
+.form-input:focus,
+.form-textarea:focus,
+.form-select:focus {
+  border-color: var(--terracotta);
+}
+
+.recipes-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1.35rem;
+}
+
+.recipe-card {
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg-card);
+  border: 2px solid var(--bg-card);
+  border-radius: 14px;
+  overflow: hidden;
+  color: var(--text-dark);
+  box-shadow: 0 3px 10px rgba(47, 62, 79, 0.06);
+  transition:
+    transform 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.recipe-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--terracotta);
+}
+
+.recipe-card-link {
+  text-decoration: none;
+  color: inherit;
+  display: block;
+}
+
+.recipe-card-img-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background-color: var(--blue-light);
+  overflow: hidden;
+}
+
+.recipe-card-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.recipe-card-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--blue-light);
+}
+
+.recipe-card-placeholder img {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  opacity: 0.75;
+}
+
+.recipe-card-badge {
+  position: absolute;
+  top: 0.65rem;
+  left: 0.65rem;
+  background-color: rgba(244, 242, 223, 0.93);
+  color: var(--text-dark);
+  padding: 0.12rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.95rem;
+  border: 1.5px solid var(--blue-mid);
+}
+
+.recipe-card-body {
+  padding: 0.85rem 1rem 0.95rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  flex: 1;
+  justify-content: space-between;
+}
+
+.recipe-card-title {
+  font-family: "Caveat Brush", cursive;
+  font-size: 1.65rem;
+  font-weight: normal;
+  line-height: 1.15;
+  color: var(--text-dark);
+}
+
+.recipe-card-meta {
+  font-size: 1.02rem;
+  color: var(--text-dark);
+  opacity: 0.8;
+}
+
+.card-quick-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  padding-top: 0.5rem;
+  border-top: 1px dashed rgba(47, 62, 79, 0.22);
+}
+
+.mini-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  background-color: var(--bg-surface);
+  color: var(--text-dark);
+  border: 1.5px solid var(--blue-mid);
+  border-radius: 8px;
+  padding: 0.25rem 0.6rem;
+  font-family: "Patrick Hand", cursive, sans-serif;
+  font-size: 1rem;
+  cursor: pointer;
+  transition:
+    background-color 0.16s ease,
+    color 0.16s ease;
+}
+
+.mini-action-btn:hover,
+.mini-action-btn.active {
+  background-color: var(--terracotta);
+  color: #fff;
+  border-color: var(--terracotta);
+}
+
+/* =========================================
+   SLIDE-UP SKUFFE (MADPLAN)
+   ========================================= */
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(47, 62, 79, 0.42);
+  z-index: 110;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.sheet-backdrop.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.bottom-sheet {
+  position: fixed;
+  left: 50%;
+  bottom: -100%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 680px;
+  max-height: 84vh;
+  background-color: var(--bg-main);
+  border-top: 3px solid var(--blue-mid);
+  border-radius: 22px 22px 0 0;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  transition: bottom 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: 0 -8px 28px rgba(47, 62, 79, 0.22);
+}
+
+.bottom-sheet.open {
+  bottom: 0;
+}
+
+.sheet-header {
+  padding: 1rem 1.25rem 0.75rem;
+  border-bottom: 1.5px dashed rgba(108, 143, 169, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sheet-title {
+  font-family: "Caveat Brush", cursive;
+  font-size: 1.75rem;
+  font-weight: normal;
+  color: var(--text-dark);
+}
+
+.sheet-close {
+  background: none;
+  border: 1.5px solid var(--blue-mid);
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  font-size: 1.1rem;
+  color: var(--text-dark);
+  cursor: pointer;
+}
+
+.sheet-body {
+  padding: 1rem 1.25rem;
+  overflow-y: auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.sheet-footer {
+  padding: 0.85rem 1.25rem 1.25rem;
+  border-top: 1.5px dashed rgba(108, 143, 169, 0.45);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  justify-content: space-between;
+}
+
+.plan-item-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  background-color: var(--bg-surface);
+  border: 1.5px solid var(--blue-mid);
+  border-radius: 10px;
+  padding: 0.55rem 0.85rem;
+}
+
+.plan-item-row a {
+  text-decoration: none;
+  color: var(--text-dark);
+  font-weight: bold;
+  flex: 1;
+}
+
+/* =========================================
+   OPSKRIFTSVISNING (WHAT & HOW RAMMER)
+   ========================================= */
+.recipe-hero-img {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-radius: 14px;
+  border: 3px solid var(--bg-card);
+  margin-bottom: 1.25rem;
+  display: block;
+}
+
+.recipe-action-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  margin-bottom: 1.8rem;
+}
+
+.recipe-action-bar .mini-action-btn {
+  background-color: var(--bg-card);
+  border: 2px solid var(--blue-mid);
+  padding: 0.35rem 0.85rem;
+  font-size: 1.1rem;
+}
+
+.recipe-action-bar .mini-action-btn.active {
+  background-color: var(--terracotta);
+  color: #fff;
+  border-color: var(--terracotta);
+}
+
+.handdrawn-section {
+  position: relative;
+  border: 2.5px solid var(--blue-mid);
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  padding: 1.45rem 3.4rem 1.45rem 4.6rem;
+  margin-top: 2.2rem;
+  background-color: var(--bg-main);
+}
+
+.section-meta-top {
+  position: absolute;
+  top: -1.75rem;
+  left: 0.4rem;
+  font-size: 1.05rem;
+  text-transform: uppercase;
+  color: var(--text-dark);
+}
+
+/* WHAT: og HOW: sidder dynamisk midt på venstre sidelinje */
+.section-break-label {
+  position: absolute;
+  top: 50%;
+  left: -0.35rem;
+  transform: translateY(-50%);
+  background-color: var(--bg-main);
+  padding: 0.25rem 0.45rem;
+  font-family: "Caveat Brush", cursive;
+  font-size: 1.55rem;
+  color: var(--blue-mid);
+  letter-spacing: 0.04em;
+  line-height: 1;
+}
+
+/* Tallerkenen sidder dynamisk midt på højre sidelinje */
+.section-plate-corner {
+  position: absolute;
+  top: 50%;
+  right: -23px;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background-color: var(--bg-main);
+  padding: 4px 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.section-plate-corner img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.ingredient-list {
+  list-style: none;
+  padding-left: 3.6rem;
+  padding-right: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.ingredient-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  cursor: pointer;
+}
+
+.ingredient-item input[type="checkbox"] {
+  accent-color: var(--terracotta);
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-top: 0.3rem;
+  cursor: pointer;
+}
+
+.ingredient-item.checked span {
+  text-decoration: line-through;
+  opacity: 0.55;
+}
+
+.steps-list {
+  padding-left: 4.5rem;
+  padding-right: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+}
+
+.steps-list li::marker {
+  font-family: "Caveat Brush", cursive;
+  color: var(--blue-mid);
+  font-size: 1.35rem;
+}
+
+/* =========================================
+   KNAPPER & FOOTER
+   ========================================= */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.6rem 1.15rem;
+  font-family: "Patrick Hand", cursive, sans-serif;
+  font-size: 1.15rem;
+  font-weight: bold;
+  border-radius: 10px;
+  border: 2px solid var(--blue-mid);
+  background-color: var(--blue-mid);
+  color: #fff;
+  cursor: pointer;
+  text-decoration: none;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.btn:hover {
+  background-color: var(--terracotta);
+  border-color: var(--terracotta);
+}
+
+.btn-secondary {
+  background-color: var(--bg-card);
+  color: var(--text-dark);
+  border-color: var(--blue-mid);
+}
+
+.btn-danger {
+  background-color: transparent;
+  color: #9e3b33;
+  border-color: #9e3b33;
+}
+
+.btn-danger:hover {
+  background-color: #9e3b33;
+  color: #fff;
+}
+
+.status-msg {
+  text-align: center;
+  font-size: 1.25rem;
+  color: var(--blue-mid);
+  padding: 2rem 0;
+}
+
+.site-footer {
+  text-align: center;
+  padding: 2.5rem 1rem 1.5rem;
+  font-size: 1rem;
+  color: var(--blue-mid);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.site-footer img {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  opacity: 0.8;
+}
+
+/* =========================================
+   UNDERPUNKTER (1. -> a., b.) & MADPLAN-DAGE
+   ========================================= */
+.substeps-list {
+  list-style-type: lower-alpha;
+  padding-left: 1.55rem;
+  margin-top: 0.45rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.substeps-list li::marker {
+  font-family: "Caveat Brush", cursive;
+  color: var(--terracotta);
+  font-size: 1.2rem;
+}
+
+.recipe-meta-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 0.55rem;
+}
+
+.meta-pill {
+  background-color: var(--blue-light);
+  border: 1.5px solid var(--blue-mid);
+  border-radius: 999px;
+  padding: 0.15rem 0.75rem;
+  font-size: 1.02rem;
+  color: var(--text-dark);
+}
+
+.day-section {
+  background-color: var(--bg-surface);
+  border: 2px solid var(--blue-mid);
+  border-radius: 16px;
+  padding: 1rem 1.15rem;
+  margin-bottom: 1.2rem;
+}
+
+.day-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1.5px dashed rgba(108, 143, 169, 0.45);
+  padding-bottom: 0.45rem;
+  margin-bottom: 0.75rem;
+}
+
+.day-section-title {
+  font-family: "Caveat Brush", cursive;
+  font-size: 1.65rem;
+  font-weight: normal;
+  color: var(--text-dark);
+}
+
+.day-empty-text {
+  font-size: 1.05rem;
+  color: var(--blue-mid);
+  opacity: 0.85;
+}
+
+.recipe-meta-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 0.65rem;
+}
+
+.meta-pill {
+  background-color: var(--blue-light);
+  border: 1.5px solid var(--blue-mid);
+  border-radius: 999px;
+  padding: 0.15rem 0.75rem;
+  font-size: 1.02rem;
+  color: var(--text-dark);
+}
+
+/* =========================================
+   VENNERNES BILLEDER ("SE ANDRE BILLEDER")
+   ========================================= */
+.community-photos-details {
+  margin-top: 2rem;
+  border: 2px solid var(--blue-mid);
+  border-radius: 14px;
+  background-color: var(--bg-surface);
+  overflow: hidden;
+}
+
+.community-photos-summary {
+  padding: 0.75rem 1.1rem;
+  font-family: "Caveat Brush", cursive;
+  font-size: 1.45rem;
+  color: var(--text-dark);
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  user-select: none;
+}
+
+.community-photos-summary::-webkit-details-marker {
+  display: none;
+}
+
+.community-photos-summary::after {
+  content: "▾";
+  font-size: 1.3rem;
+  color: var(--blue-mid);
+  transition: transform 0.2s ease;
+}
+
+.community-photos-details[open] .community-photos-summary::after {
+  transform: rotate(180deg);
+}
+
+.community-photos-grid {
+  padding: 0.25rem 1rem 1rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+  gap: 0.75rem;
+}
+
+.community-photo-card {
+  border-radius: 10px;
+  overflow: hidden;
+  border: 2px solid var(--bg-card);
+  background-color: var(--bg-main);
+}
+
+.community-photo-card img {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  display: block;
+}
+
+.community-photo-caption {
+  padding: 0.25rem 0.5rem;
+  font-size: 0.92rem;
+  color: var(--blue-mid);
+  text-align: center;
+}

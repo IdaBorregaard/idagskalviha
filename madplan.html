@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="da">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Madplan – I dag skal vi ha'</title>
+    <link rel="icon" type="image/png" href="logo.png" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <nav class="topbar">
+      <button
+        type="button"
+        id="menuTrigger"
+        class="menu-trigger"
+        aria-label="Åbn kategorimenu"
+      >
+        <img src="logo.png" alt="Mosaiktallerken" />
+        <span>Kategorier</span>
+      </button>
+
+      <div class="topbar-actions">
+        <button
+          type="button"
+          id="clearPlanBtn"
+          class="icon-pill-btn"
+          style="color: #9e3b33; border-color: #9e3b33"
+        >
+          Tøm ugeplan
+        </button>
+      </div>
+    </nav>
+
+    <main class="container">
+      <header class="hero-box">
+        <div class="hero-label">UGEPLAN</div>
+        <h1 class="hero-title">Ugens madplan</h1>
+        <p class="hero-subtitle">
+          Dine valgte retter opdelt per dag – tryk på 📷 for at dele dit billede
+        </p>
+      </header>
+
+      <input
+        type="file"
+        id="planPhotoInput"
+        accept="image/*"
+        style="display: none"
+      />
+      <div
+        id="uploadStatusBanner"
+        style="
+          display: none;
+          text-align: center;
+          padding: 0.6rem;
+          margin-bottom: 1rem;
+          border-radius: 10px;
+          background: var(--blue-light);
+          border: 1.5px solid var(--blue-mid);
+        "
+      ></div>
+
+      <div id="weekContainer">
+        <p class="status-msg">Henter din madplan...</p>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <img src="logo.png" alt="Mosaiktallerken" />
+      <span>Baseret på Instagram @idagskalviha</span>
+    </footer>
+
+    <script type="module">
+      import {
+        collection,
+        getDocs,
+        doc,
+        updateDoc,
+        arrayUnion,
+      } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+      import { db } from "./firebase-config.js";
+      import { initMealPlan, DAYS } from "./mealplan.js";
+      import { initPlateMenu } from "./plate-menu.js";
+      import { compressImageFile } from "./image-utils.js";
+
+      const weekContainer = document.getElementById("weekContainer");
+      const planPhotoInput = document.getElementById("planPhotoInput");
+      const uploadStatusBanner = document.getElementById("uploadStatusBanner");
+
+      let allRecipes = [];
+      let pendingUploadRecipeId = null;
+
+      function showStatus(msg) {
+        uploadStatusBanner.textContent = msg;
+        uploadStatusBanner.style.display = "block";
+        setTimeout(() => {
+          uploadStatusBanner.style.display = "none";
+        }, 3500);
+      }
+
+      const mealPlan = initMealPlan({
+        getRecipes: () => allRecipes,
+        onDataChanged: renderWeek,
+      });
+
+      planPhotoInput.addEventListener("change", async (e) => {
+        const file = e.target.files?.[0];
+        if (!file || !pendingUploadRecipeId) return;
+
+        try {
+          showStatus("Uploader dit billede til retten...");
+          const dataUrl = await compressImageFile(file, 850, 0.72);
+          await updateDoc(doc(db, "opskrifter", pendingUploadRecipeId), {
+            brugerBilleder: arrayUnion({
+              url: dataUrl,
+              dato: new Date().toLocaleDateString("da-DK"),
+            }),
+          });
+          showStatus("Tak! Dit billede er nu tilføjet under retten.");
+        } catch (err) {
+          console.error(err);
+          showStatus("Kunne ikke uploade billedet lige nu.");
+        } finally {
+          planPhotoInput.value = "";
+          pendingUploadRecipeId = null;
+        }
+      });
+
+      function renderWeek() {
+        const grouped = mealPlan.getEntriesByDay();
+
+        weekContainer.innerHTML = DAYS.map((day) => {
+          const items = grouped[day] || [];
+
+          const itemsHtml =
+            items.length > 0
+              ? `<div style="display: flex; flex-direction: column; gap: 0.6rem;">
+              ${items
+                .map((entry) => {
+                  const recipe = allRecipes.find((r) => r.id === entry.id);
+                  const title = recipe
+                    ? recipe.titel || recipe.title || "Uden titel"
+                    : "Ukendt ret";
+                  const time = recipe ? recipe.tid || recipe.time || "" : "";
+                  const daySelectOptions = DAYS.map(
+                    (d) =>
+                      `<option value="${d}" ${d === day ? "selected" : ""}>${d}</option>`,
+                  ).join("");
+
+                  return `
+                  <div class="plan-item-row">
+                    <div style="flex: 1; min-width: 0;">
+                      <a href="opskrift.html?id=${encodeURIComponent(entry.id)}" style="display: block;">${title}</a>
+                      ${time ? `<span style="font-size: 0.95rem; color: var(--blue-mid);">⏱ ${time}</span>` : ""}
+                    </div>
+                    <button type="button" class="mini-action-btn" data-photo-recipe-id="${entry.id}" title="Tag eller upload billede af retten" aria-label="Upload billede">📷</button>
+                    <select class="mini-action-btn" data-move-idx="${entry.index}" aria-label="Flyt til anden dag">
+                      ${daySelectOptions}
+                    </select>
+                    <button type="button" class="mini-action-btn" data-remove-idx="${entry.index}" aria-label="Fjern ret">×</button>
+                  </div>
+                `;
+                })
+                .join("")}
+            </div>`
+              : `<p class="day-empty-text">Ingen retter planlagt endnu.</p>`;
+
+          return `
+          <section class="day-section">
+            <div class="day-section-header">
+              <h2 class="day-section-title">${day}</h2>
+              <span style="font-size: 0.98rem; color: var(--blue-mid);">
+                ${items.length} ${items.length === 1 ? "ret" : "retter"}
+              </span>
+            </div>
+            ${itemsHtml}
+          </section>
+        `;
+        }).join("");
+
+        weekContainer
+          .querySelectorAll("[data-photo-recipe-id]")
+          .forEach((btn) => {
+            btn.addEventListener("click", () => {
+              pendingUploadRecipeId = btn.dataset.photoRecipeId;
+              planPhotoInput.click();
+            });
+          });
+
+        weekContainer.querySelectorAll("[data-move-idx]").forEach((sel) => {
+          sel.addEventListener("change", () => {
+            mealPlan.moveEntryToDay(Number(sel.dataset.moveIdx), sel.value);
+          });
+        });
+
+        weekContainer.querySelectorAll("[data-remove-idx]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            mealPlan.removeEntry(Number(btn.dataset.removeIdx));
+          });
+        });
+      }
+
+      document.getElementById("clearPlanBtn").addEventListener("click", () => {
+        if (confirm("Vil du rydde hele ugens madplan?")) {
+          mealPlan.clearPlan();
+        }
+      });
+
+      async function init() {
+        try {
+          const snap = await getDocs(collection(db, "opskrifter"));
+          allRecipes = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          const uniqueCats = [
+            ...new Set(
+              allRecipes
+                .map((r) => (r.kategori || r.category || "").trim())
+                .filter(Boolean),
+            ),
+          ];
+          initPlateMenu({ categories: ["Alle retter", ...uniqueCats] });
+          renderWeek();
+        } catch (err) {
+          console.error(err);
+          weekContainer.innerHTML = `<p class="status-msg">Kunne ikke hente opskrifter lige nu.</p>`;
+        }
+      }
+
+      init();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,156 @@
+.admin-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.05rem;
+}
+
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.field-label {
+  font-family: "Caveat Brush", cursive;
+  font-size: 1.35rem;
+  color: var(--text-dark);
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.85rem;
+}
+
+.img-preview-box {
+  width: 100%;
+  max-height: 220px;
+  border-radius: 12px;
+  border: 2px dashed var(--blue-mid);
+  overflow: hidden;
+  display: none;
+  background-color: var(--blue-light);
+}
+
+.img-preview-box img {
+  width: 100%;
+  height: 220px;
+  object-fit: cover;
+  display: block;
+}
+
+/* Kompakt ingrediens-linje med dropdowns */
+.ing-builder-box {
+  background-color: var(--bg-surface);
+  border: 2px solid var(--blue-mid);
+  border-radius: 14px;
+  padding: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.ing-input-bar {
+  display: grid;
+  grid-template-columns: 95px 110px 1fr auto;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+@media (max-width: 540px) {
+  .ing-input-bar {
+    grid-template-columns: 1fr 1fr;
+  }
+  .ing-input-bar .ing-name-input,
+  .ing-input-bar .ing-add-btn {
+    grid-column: 1 / -1;
+  }
+}
+
+.added-ing-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.added-ing-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  background-color: var(--bg-card);
+  border: 1.5px solid var(--blue-mid);
+  border-radius: 9px;
+  padding: 0.35rem 0.7rem;
+}
+
+/* Liste over eksisterende opskrifter */
+.admin-recipes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.admin-recipe-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  background-color: var(--bg-surface);
+  border: 2px solid var(--blue-mid);
+  border-radius: 12px;
+  padding: 0.65rem 0.9rem;
+}
+
+.admin-recipe-info {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.admin-recipe-thumb {
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background-color: var(--blue-light);
+}
+
+.admin-recipe-title {
+  font-family: "Caveat Brush", cursive;
+  font-size: 1.45rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.admin-recipe-cat {
+  font-size: 0.95rem;
+  color: var(--blue-mid);
+}
+
+.admin-row-actions {
+  display: flex;
+  gap: 0.4rem;
+  flex-shrink: 0;
+}
+
+.feedback-banner {
+  padding: 0.65rem 1rem;
+  border-radius: 10px;
+  background-color: var(--blue-light);
+  border: 1.5px solid var(--blue-mid);
+  color: var(--text-dark);
+  text-align: center;
+  display: none;
+}
+
+.form-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}

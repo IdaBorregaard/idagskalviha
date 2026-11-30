@@ -3,87 +3,370 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Opskrift</title>
-    <style>
-      body {
-        font-family: system-ui, sans-serif;
-        max-width: 700px;
-        margin: 40px auto;
-        padding: 0 20px;
-        line-height: 1.6;
-      }
-      img {
-        width: 100%;
-        max-height: 400px;
-        object-fit: cover;
-        border-radius: 8px;
-      }
-      .back {
-        display: inline-block;
-        margin-bottom: 20px;
-        color: #555;
-        text-decoration: none;
-      }
-      .steps {
-        white-space: pre-line;
-      }
-    </style>
+    <title>Opskrift – I dag skal vi ha'</title>
+    <link rel="icon" type="image/png" href="logo.png" />
+    <link rel="stylesheet" href="style.css" />
   </head>
   <body>
-    <a href="index.html" class="back">← Tilbage til alle opskrifter</a>
-    <div id="indhold">Henter opskrift...</div>
+    <nav class="topbar">
+      <button
+        type="button"
+        id="menuTrigger"
+        class="menu-trigger"
+        aria-label="Åbn kategorimenu"
+      >
+        <img src="logo.png" alt="Mosaiktallerken" />
+        <span>Kategorier</span>
+      </button>
+
+      <div class="topbar-actions">
+        <a
+          href="madplan.html"
+          class="icon-pill-btn"
+          style="text-decoration: none"
+          aria-label="Åbn madplan"
+        >
+          <span>Madplan</span>
+          <span id="planCountBadge" class="badge-count">0</span>
+        </a>
+      </div>
+    </nav>
+
+    <main class="container" id="recipeContainer">
+      <p class="status-msg">Henter opskrift fra køkkenet...</p>
+    </main>
+
+    <footer class="site-footer">
+      <img src="logo.png" alt="Mosaiktallerken" />
+      <span>Baseret på Instagram @idagskalviha</span>
+    </footer>
 
     <script type="module">
-      import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
       import {
-        getFirestore,
+        collection,
+        getDocs,
         doc,
         getDoc,
+        updateDoc,
+        arrayUnion,
       } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+      import { db } from "./firebase-config.js";
+      import { initMealPlan } from "./mealplan.js";
+      import { initPlateMenu } from "./plate-menu.js";
+      import { compressImageFile } from "./image-utils.js";
 
-      // Your web app's Firebase configuration
-      const firebaseConfig = {
-        apiKey: "AIzaSyBpBqO2flXhoMmmQpyuRWThuCtHXdUicVU",
-        authDomain: "idagskalviha.firebaseapp.com",
-        projectId: "idagskalviha",
-        storageBucket: "idagskalviha.firebasestorage.app",
-        messagingSenderId: "88840120874",
-        appId: "1:88840120874:web:24f594585439aa9f66b153",
-      };
-
-      const app = initializeApp(firebaseConfig);
-      const db = getFirestore(app);
-
+      const container = document.getElementById("recipeContainer");
       const params = new URLSearchParams(window.location.search);
-      const id = params.get("id");
-      const container = document.getElementById("indhold");
+      const recipeId = params.get("id");
 
-      if (!id) {
-        container.textContent = "Ingen opskrift valgt.";
-      } else {
-        const snap = await getDoc(doc(db, "opskrifter", id));
-        if (!snap.exists()) {
-          container.textContent = "Opskriften blev ikke fundet.";
-        } else {
-          const data = snap.data();
-          document.title = data.titel;
-          const ingredienserHtml = (data.ingredienser || [])
-            .map((i) => `<li>${i}</li>`)
-            .join("");
-          const imgHtml = data.billede
-            ? `<img src="${data.billede}" alt="${data.titel}">`
-            : "";
+      let allRecipes = [];
+      let currentRecipe = null;
 
-          container.innerHTML = `
-          <h1>${data.titel}</h1>
-          ${imgHtml}
-          <h2>Ingredienser</h2>
-          <ul>${ingredienserHtml}</ul>
-          <h2>Fremgangsmåde</h2>
-          <p class="steps">${data.fremgangsmaade || ""}</p>
-        `;
+      const getImage = (r) => r.billede || r.image || r.billedeUrl || "";
+      const getTitle = (r) => r.titel || r.title || "Uden titel";
+      const getCategory = (r) => (r.kategori || r.category || "").trim();
+      const getTime = (r) =>
+        (
+          r.tid ||
+          r.time ||
+          r.tilberedningstid ||
+          r.varighed ||
+          r.arbejdstid ||
+          ""
+        )
+          .toString()
+          .trim();
+      const getServings = (r) =>
+        (r.personer || r.servings || r.antal || "").toString().trim();
+
+      function parseListField(field) {
+        if (Array.isArray(field)) return field.filter(Boolean);
+        if (typeof field === "string") {
+          return field
+            .split("\n")
+            .map((line) => line.trim())
+            .filter(Boolean);
+        }
+        return [];
+      }
+
+      function renderNestedSteps(rawSteps) {
+        const lines = Array.isArray(rawSteps)
+          ? rawSteps
+          : typeof rawSteps === "string"
+            ? rawSteps.split("\n")
+            : [];
+
+        const grouped = [];
+        lines.forEach((rawLine) => {
+          if (!rawLine || !rawLine.trim()) return;
+          const isSubstep = /^(\s+|[-*•]\s+|[a-zA-Z][\.\)]\s+)/.test(rawLine);
+          const cleanText = rawLine
+            .trim()
+            .replace(/^([-*•]\s+|[a-zA-Z][\.\)]\s+)/, "");
+
+          if (isSubstep && grouped.length > 0) {
+            grouped[grouped.length - 1].substeps.push(cleanText);
+          } else {
+            grouped.push({ text: cleanText, substeps: [] });
+          }
+        });
+
+        if (grouped.length === 0)
+          return `<li>Ingen fremgangsmåde angivet endnu.</li>`;
+
+        return grouped
+          .map(
+            (step) => `
+        <li>
+          ${step.text}
+          ${
+            step.substeps.length > 0
+              ? `<ol class="substeps-list">${step.substeps.map((sub) => `<li>${sub}</li>`).join("")}</ol>`
+              : ""
+          }
+        </li>
+      `,
+          )
+          .join("");
+      }
+
+      const mealPlan = initMealPlan({
+        getRecipes: () => allRecipes,
+        onDataChanged: () => {
+          if (currentRecipe) renderRecipe(currentRecipe);
+        },
+      });
+
+      function renderRecipe(r) {
+        const title = getTitle(r);
+        const cat = getCategory(r);
+        const imgUrl = getImage(r);
+        const servings = getServings(r);
+        const time = getTime(r);
+        const desc = r.beskrivelse || r.description || "";
+        const ingredients = parseListField(r.ingredienser || r.ingredients);
+        const rawSteps = r.fremgangsmaade || r.trin || r.steps;
+        const userPhotos = Array.isArray(r.brugerBilleder)
+          ? r.brugerBilleder
+          : [];
+
+        const isLiked = mealPlan.isLiked(r.id);
+        const plannedDays = mealPlan.getDaysForRecipe(r.id);
+        const pop = r.popularitet || r.likes || 0;
+        const dayOptions = mealPlan.days
+          .map((d) => `<option value="${d}">${d}</option>`)
+          .join("");
+
+        const timeHeaderParts = [
+          time ? `Tid: ${time}` : "",
+          ...(Array.isArray(r.ekstraTider)
+            ? r.ekstraTider.map((t) => `${t.type}: ${t.amount} ${t.unit}`)
+            : []),
+        ].filter(Boolean);
+
+        document.title = `${title} – I dag skal vi ha'`;
+
+        container.innerHTML = `
+        <header class="hero-box">
+          ${cat ? `<div class="hero-label">${cat}</div>` : `<div class="hero-label">OPSKRIFT</div>`}
+          <h1 class="hero-title">${title}</h1>
+          ${desc ? `<p class="hero-subtitle">${desc}</p>` : ""}
+        </header>
+
+        ${imgUrl ? `<img class="recipe-hero-img" src="${imgUrl}" alt="${title}" />` : ""}
+
+        <div class="recipe-action-bar">
+          <button type="button" id="recipeLikeBtn" class="mini-action-btn ${isLiked ? "active" : ""}">
+            <span>${isLiked ? "♥ Liket" : "♡ Like"}</span>
+            <span>(${pop})</span>
+          </button>
+
+          <div style="display: flex; gap: 0.4rem; align-items: center;">
+            <select id="recipeDaySelect" class="mini-action-btn" aria-label="Vælg ugedag">
+              ${dayOptions}
+            </select>
+            <button type="button" id="recipeAddPlanBtn" class="mini-action-btn ${plannedDays.length ? "active" : ""}">
+              ${plannedDays.length ? `✓ I madplan (${plannedDays.join(", ")})` : "+ Tilføj til madplan"}
+            </button>
+          </div>
+
+          ${
+            plannedDays.length > 0
+              ? `
+            <button type="button" id="uploadDishPhotoBtn" class="mini-action-btn" title="Upload billede af din ret">
+              📷 Upload billede
+            </button>
+            <input type="file" id="dishPhotoInput" accept="image/*" style="display: none;" />
+          `
+              : ""
+          }
+        </div>
+
+        <p id="photoUploadFeedback" style="display: none; text-align: center; margin-bottom: 1rem; color: var(--blue-mid);"></p>
+
+        <!-- WHAT: Ingredienser -->
+        <section class="handdrawn-section">
+          ${servings ? `<div class="section-meta-top">Antal: ${servings}</div>` : ""}
+          <span class="section-break-label">WHAT:</span>
+          <div class="section-plate-corner">
+            <img src="logo.png" alt="" />
+          </div>
+
+          <ul class="ingredient-list" id="ingredientList">
+            ${
+              ingredients.length > 0
+                ? ingredients
+                    .map(
+                      (item) => `
+                  <li>
+                    <label class="ingredient-item">
+                      <input type="checkbox" />
+                      <span>${item}</span>
+                    </label>
+                  </li>
+                `,
+                    )
+                    .join("")
+                : `<li>Ingen ingredienser angivet.</li>`
+            }
+          </ul>
+        </section>
+
+        <!-- HOW: Fremgangsmåde -->
+        <section class="handdrawn-section">
+          ${timeHeaderParts.length > 0 ? `<div class="section-meta-top">${timeHeaderParts.join(" • ")}</div>` : ""}
+          <span class="section-break-label">HOW:</span>
+          <div class="section-plate-corner">
+            <img src="logo.png" alt="" />
+          </div>
+
+          <ol class="steps-list">
+            ${renderNestedSteps(rawSteps)}
+          </ol>
+        </section>
+
+        <!-- SE ANDRE BILLEDER (DROP DOWN I BUNDEN) -->
+        <details class="community-photos-details">
+          <summary class="community-photos-summary">
+            <span>Se andre billeder (${userPhotos.length})</span>
+          </summary>
+          ${
+            userPhotos.length > 0
+              ? `<div class="community-photos-grid">
+                ${userPhotos
+                  .map(
+                    (p) => `
+                  <div class="community-photo-card">
+                    <img src="${p.url}" alt="Billede af ${title}" loading="lazy" />
+                    ${p.dato ? `<div class="community-photo-caption">${p.dato}</div>` : ""}
+                  </div>
+                `,
+                  )
+                  .join("")}
+              </div>`
+              : `<p style="padding: 0 1.1rem 1rem; color: var(--blue-mid); font-size: 1rem;">Ingen har uploadet billeder af denne ret endnu – tilføj retten til din madplan og bliv den første!</p>`
+          }
+        </details>
+      `;
+
+        document
+          .getElementById("recipeLikeBtn")
+          ?.addEventListener("click", () => {
+            mealPlan.toggleLike(r.id);
+          });
+
+        document
+          .getElementById("recipeAddPlanBtn")
+          ?.addEventListener("click", () => {
+            const day =
+              document.getElementById("recipeDaySelect")?.value || "Mandag";
+            mealPlan.addToPlan(r.id, day);
+          });
+
+        const uploadBtn = document.getElementById("uploadDishPhotoBtn");
+        const fileInput = document.getElementById("dishPhotoInput");
+        const feedbackEl = document.getElementById("photoUploadFeedback");
+
+        uploadBtn?.addEventListener("click", () => fileInput?.click());
+        fileInput?.addEventListener("change", async (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+
+          try {
+            feedbackEl.textContent = "Uploader dit billede...";
+            feedbackEl.style.display = "block";
+            const dataUrl = await compressImageFile(file, 850, 0.72);
+            const newEntry = {
+              url: dataUrl,
+              dato: new Date().toLocaleDateString("da-DK"),
+            };
+
+            await updateDoc(doc(db, "opskrifter", r.id), {
+              brugerBilleder: arrayUnion(newEntry),
+            });
+
+            if (!Array.isArray(currentRecipe.brugerBilleder)) {
+              currentRecipe.brugerBilleder = [];
+            }
+            currentRecipe.brugerBilleder.push(newEntry);
+            renderRecipe(currentRecipe);
+          } catch (err) {
+            console.error(err);
+            feedbackEl.textContent = "Kunne ikke uploade billedet – prøv igen.";
+          }
+        });
+
+        container
+          .querySelectorAll(".ingredient-item input[type='checkbox']")
+          .forEach((cb) => {
+            cb.addEventListener("change", () => {
+              cb.closest(".ingredient-item").classList.toggle(
+                "checked",
+                cb.checked,
+              );
+            });
+          });
+      }
+
+      async function loadRecipePage() {
+        if (!recipeId) {
+          container.innerHTML = `<p class="status-msg">Ingen opskrift valgt. <a href="index.html">Gå til forsiden</a></p>`;
+          return;
+        }
+
+        try {
+          const allSnap = await getDocs(collection(db, "opskrifter"));
+          allRecipes = allSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+
+          const uniqueCats = [
+            ...new Set(allRecipes.map(getCategory).filter(Boolean)),
+          ];
+          initPlateMenu({ categories: ["Alle retter", ...uniqueCats] });
+
+          currentRecipe = allRecipes.find((r) => r.id === recipeId);
+
+          if (!currentRecipe) {
+            const singleSnap = await getDoc(doc(db, "opskrifter", recipeId));
+            if (singleSnap.exists()) {
+              currentRecipe = { id: singleSnap.id, ...singleSnap.data() };
+              allRecipes.push(currentRecipe);
+            }
+          }
+
+          if (!currentRecipe) {
+            container.innerHTML = `<p class="status-msg">Opskriften blev ikke fundet. <a href="index.html">Tilbage til forsiden</a></p>`;
+            return;
+          }
+
+          renderRecipe(currentRecipe);
+        } catch (err) {
+          console.error(err);
+          container.innerHTML = `<p class="status-msg">Kunne ikke indlæse opskriften lige nu.</p>`;
         }
       }
+
+      loadRecipePage();
     </script>
   </body>
 </html>
