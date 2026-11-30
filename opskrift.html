@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="da">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Opskrift</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        max-width: 700px;
+        margin: 40px auto;
+        padding: 0 20px;
+        line-height: 1.6;
+      }
+      img {
+        width: 100%;
+        max-height: 400px;
+        object-fit: cover;
+        border-radius: 8px;
+      }
+      .back {
+        display: inline-block;
+        margin-bottom: 20px;
+        color: #555;
+        text-decoration: none;
+      }
+      .steps {
+        white-space: pre-line;
+      }
+    </style>
+  </head>
+  <body>
+    <a href="index.html" class="back">← Tilbage til alle opskrifter</a>
+    <div id="indhold">Henter opskrift...</div>
+
+    <script type="module">
+      import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+      import {
+        getFirestore,
+        doc,
+        getDoc,
+      } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+      // Your web app's Firebase configuration
+      const firebaseConfig = {
+        apiKey: "AIzaSyBpBqO2flXhoMmmQpyuRWThuCtHXdUicVU",
+        authDomain: "idagskalviha.firebaseapp.com",
+        projectId: "idagskalviha",
+        storageBucket: "idagskalviha.firebasestorage.app",
+        messagingSenderId: "88840120874",
+        appId: "1:88840120874:web:24f594585439aa9f66b153",
+      };
+
+      const app = initializeApp(firebaseConfig);
+      const db = getFirestore(app);
+
+      const params = new URLSearchParams(window.location.search);
+      const id = params.get("id");
+      const container = document.getElementById("indhold");
+
+      if (!id) {
+        container.textContent = "Ingen opskrift valgt.";
+      } else {
+        const snap = await getDoc(doc(db, "opskrifter", id));
+        if (!snap.exists()) {
+          container.textContent = "Opskriften blev ikke fundet.";
+        } else {
+          const data = snap.data();
+          document.title = data.titel;
+          const ingredienserHtml = (data.ingredienser || [])
+            .map((i) => `<li>${i}</li>`)
+            .join("");
+          const imgHtml = data.billede
+            ? `<img src="${data.billede}" alt="${data.titel}">`
+            : "";
+
+          container.innerHTML = `
+          <h1>${data.titel}</h1>
+          ${imgHtml}
+          <h2>Ingredienser</h2>
+          <ul>${ingredienserHtml}</ul>
+          <h2>Fremgangsmåde</h2>
+          <p class="steps">${data.fremgangsmaade || ""}</p>
+        `;
+        }
+      }
+    </script>
+  </body>
+</html>

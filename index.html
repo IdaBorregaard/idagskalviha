@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="da">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mine Opskrifter</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        max-width: 900px;
+        margin: 40px auto;
+        padding: 0 20px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+        gap: 20px;
+      }
+      .card {
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        overflow: hidden;
+        text-decoration: none;
+        color: inherit;
+      }
+      .card img {
+        width: 100%;
+        height: 180px;
+        object-fit: cover;
+        background: #eee;
+      }
+      .card h3 {
+        padding: 15px;
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Mine Opskrifter</h1>
+    <div id="opskrift-liste" class="grid">Henter opskrifter...</div>
+
+    <script type="module">
+      import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+      import {
+        getFirestore,
+        collection,
+        getDocs,
+        query,
+        orderBy,
+      } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+      // Your web app's Firebase configuration
+      const firebaseConfig = {
+        apiKey: "AIzaSyBpBqO2flXhoMmmQpyuRWThuCtHXdUicVU",
+        authDomain: "idagskalviha.firebaseapp.com",
+        projectId: "idagskalviha",
+        storageBucket: "idagskalviha.firebasestorage.app",
+        messagingSenderId: "88840120874",
+        appId: "1:88840120874:web:24f594585439aa9f66b153",
+      };
+
+      const app = initializeApp(firebaseConfig);
+      const db = getFirestore(app);
+
+      const liste = document.getElementById("opskrift-liste");
+      const q = query(
+        collection(db, "opskrifter"),
+        orderBy("oprettet", "desc"),
+      );
+      const snapshot = await getDocs(q);
+
+      liste.innerHTML = "";
+      snapshot.forEach((doc) => {
+        const data = doc.data();
+        const imgHtml = data.billede
+          ? `<img src="${data.billede}" alt="${data.titel}">`
+          : "";
+        liste.innerHTML += `
+        <a class="card" href="opskrift.html?id=${doc.id}">
+          ${imgHtml}
+          <h3>${data.titel}</h3>
+        </a>
+      `;
+      });
+    </script>
+  </body>
+</html>

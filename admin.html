@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="da">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin – Opret opskrift</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        max-width: 600px;
+        margin: 40px auto;
+        padding: 0 20px;
+        line-height: 1.5;
+      }
+      input,
+      textarea,
+      button {
+        width: 100%;
+        padding: 10px;
+        margin: 8px 0 16px;
+        box-sizing: border-box;
+        font-size: 16px;
+      }
+      button {
+        background: #222;
+        color: #fff;
+        border: none;
+        cursor: pointer;
+        border-radius: 6px;
+      }
+      button:hover {
+        background: #444;
+      }
+      .hidden {
+        display: none;
+      }
+      .box {
+        background: #f4f4f4;
+        padding: 15px;
+        border-radius: 8px;
+        margin-top: 20px;
+        word-break: break-all;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Admin – Opskrifter</h1>
+
+    <div id="login-section">
+      <input type="email" id="email" placeholder="Din e-mail" />
+      <input type="password" id="password" placeholder="Adgangskode" />
+      <button id="login-btn">Log ind</button>
+      <p id="login-error" style="color: red"></p>
+    </div>
+
+    <div id="form-section" class="hidden">
+      <button
+        id="logout-btn"
+        style="background: #777; width: auto; padding: 6px 12px"
+      >
+        Log ud
+      </button>
+      <h2>Tilføj ny opskrift</h2>
+      <input
+        type="text"
+        id="titel"
+        placeholder="Titel (f.eks. Klassisk Lasagne)"
+        required
+      />
+      <input type="url" id="billede" placeholder="Billed-URL (valgfrit)" />
+      <textarea
+        id="ingredienser"
+        rows="6"
+        placeholder="Ingredienser (én pr. linje)"
+      ></textarea>
+      <textarea
+        id="fremgangsmaade"
+        rows="8"
+        placeholder="Fremgangsmåde"
+      ></textarea>
+      <button id="save-btn">Gem opskrift</button>
+
+      <div id="result-box" class="box hidden">
+        <strong>Opskrift gemt!</strong><br />
+        Link til Instagram:<br />
+        <a id="insta-link" href="#" target="_blank"></a>
+      </div>
+    </div>
+
+    <script type="module">
+      import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+      import {
+        getAuth,
+        signInWithEmailAndPassword,
+        signOut,
+        onAuthStateChanged,
+      } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+      import {
+        getFirestore,
+        collection,
+        addDoc,
+        serverTimestamp,
+      } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+      // Your web app's Firebase configuration
+      const firebaseConfig = {
+        apiKey: "AIzaSyBpBqO2flXhoMmmQpyuRWThuCtHXdUicVU",
+        authDomain: "idagskalviha.firebaseapp.com",
+        projectId: "idagskalviha",
+        storageBucket: "idagskalviha.firebasestorage.app",
+        messagingSenderId: "88840120874",
+        appId: "1:88840120874:web:24f594585439aa9f66b153",
+      };
+
+      const app = initializeApp(firebaseConfig);
+      const auth = getAuth(app);
+      const db = getFirestore(app);
+
+      onAuthStateChanged(auth, (user) => {
+        document
+          .getElementById("login-section")
+          .classList.toggle("hidden", !!user);
+        document
+          .getElementById("form-section")
+          .classList.toggle("hidden", !user);
+      });
+
+      document.getElementById("login-btn").onclick = async () => {
+        try {
+          await signInWithEmailAndPassword(
+            auth,
+            document.getElementById("email").value,
+            document.getElementById("password").value,
+          );
+        } catch (e) {
+          document.getElementById("login-error").textContent =
+            "Forkert login: " + e.message;
+        }
+      };
+
+      document.getElementById("logout-btn").onclick = () => signOut(auth);
+
+      document.getElementById("save-btn").onclick = async () => {
+        const titel = document.getElementById("titel").value.trim();
+        const billede = document.getElementById("billede").value.trim();
+        const ingredienser = document
+          .getElementById("ingredienser")
+          .value.split("\n")
+          .filter((i) => i.trim() !== "");
+        const fremgangsmaade = document
+          .getElementById("fremgangsmaade")
+          .value.trim();
+
+        if (!titel) return alert("Husk at skrive en titel.");
+
+        const docRef = await addDoc(collection(db, "opskrifter"), {
+          titel,
+          billede,
+          ingredienser,
+          fremgangsmaade,
+          oprettet: serverTimestamp(),
+        });
+
+        const url = `${window.location.origin}/opskrift.html?id=${docRef.id}`;
+        const linkEl = document.getElementById("insta-link");
+        linkEl.href = url;
+        linkEl.textContent = url;
+        document.getElementById("result-box").classList.remove("hidden");
+
+        document.getElementById("titel").value = "";
+        document.getElementById("billede").value = "";
+        document.getElementById("ingredienser").value = "";
+        document.getElementById("fremgangsmaade").value = "";
+      };
+    </script>
+  </body>
+</html>
